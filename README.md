@@ -28,6 +28,12 @@
 
 要求 EchoMusic ≥ 2.3.0。
 
+**方式一：插件源（推荐）**
+在 EchoMusic「设置 → 插件」中添加插件源：
+`https://github.com/nianjiu66622/Echomusic-bottom-lyrics-bar`
+刷新后安装「底部歌词条」并启用。
+
+**方式二：手动**
 把整个 `bottom-lyrics-bar` 目录放到插件目录：
 
 - Windows：`%APPDATA%\echo-music\plugins\bottom-lyrics-bar\`
