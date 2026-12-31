@@ -1,1 +1,64 @@
-{"author":"Lee","capabilities":{"localFiles":false,"unrestrictedNetwork":false},"contributes":{"windows":[{"acceptFirstMouse":true,"allowOutsideWorkArea":true,"alwaysOnTop":true,"defaultHeight":104,"defaultWidth":880,"id":"bar","main":"overlay.js","maxHeight":220,"maxWidth":2400,"minHeight":72,"minWidth":420,"movable":true,"position":"center","rememberBounds":true,"resizable":true,"skipTaskbar":true,"style":"overlay.css","title":"底部歌词条","transparent":true,"type":"floating"}]},"description":"底部横条桌面歌词：玻璃拟态、逐字卡拉OK填色、流畅换行动画，字体颜色大小可自定义，条上可切歌/暂停。","icon":"icon.svg","id":"bottom-lyrics-bar","main":"index.js","name":"底部歌词条","requires":{"echoMusicVersion":">=2.3.0"},"version":"1.0.0"}
+{
+  "author": "Lee",
+  "capabilities": {
+    "localFiles": false,
+    "unrestrictedNetwork": false
+  },
+  "contributes": {
+    "windows": [
+      {
+        "acceptFirstMouse": true,
+        "allowOutsideWorkArea": true,
+        "alwaysOnTop": true,
+        "defaultHeight": 104,
+        "defaultWidth": 880,
+        "id": "bar",
+        "main": "overlay.js",
+        "maxHeight": 220,
+        "maxWidth": 2400,
+        "minHeight": 72,
+        "minWidth": 420,
+        "movable": true,
+        "position": "center",
+        "rememberBounds": true,
+        "resizable": true,
+        "skipTaskbar": true,
+        "style": "overlay.css",
+        "title": "底部歌词条",
+        "transparent": true,
+        "type": "floating"
+      },
+      {
+        "id": "unlock-handle",
+        "type": "floating",
+        "title": "解锁歌词条",
+        "main": "handle.js",
+        "style": "handle.css",
+        "defaultWidth": 40,
+        "defaultHeight": 40,
+        "minWidth": 40,
+        "minHeight": 40,
+        "maxWidth": 40,
+        "maxHeight": 40,
+        "position": "center",
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "movable": false,
+        "rememberBounds": false,
+        "allowOutsideWorkArea": true,
+        "acceptFirstMouse": true
+      }
+    ]
+  },
+  "description": "底部横条桌面歌词：玻璃拟态、逐字卡拉OK填色、流畅换行动画，字体颜色大小可自定义，条上可切歌/暂停。",
+  "icon": "icon.svg",
+  "id": "bottom-lyrics-bar",
+  "main": "index.js",
+  "name": "底部歌词条",
+  "requires": {
+    "echoMusicVersion": ">=2.3.0"
+  },
+  "version": "1.1.0"
+}

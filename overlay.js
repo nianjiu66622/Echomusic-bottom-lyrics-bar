@@ -258,6 +258,12 @@ export function activateWindow(ctx) {
         } catch {
           /* ignore */
         }
+        // 通知主入口在歌词条右上角显示解锁小按钮（点击即可解锁）
+        try {
+          channel.postMessage({ type: "lock-request" });
+        } catch {
+          /* 主入口未就绪时仍可用 Ctrl+Alt+U 解锁 */
+        }
       };
 
       const iconBtn = (label, path, onClick, extraClass = "") =>
@@ -393,7 +399,7 @@ export function activateWindow(ctx) {
                           "blb-btn-main",
                         ),
                         iconBtn("下一首", PATHS.next, () => command("nextTrack")),
-                        iconBtn("锁定（鼠标穿透，Ctrl+Alt+U 解锁）", PATHS.lock, toggleLock),
+                        iconBtn("锁定（鼠标穿透，点右上角小锁或 Ctrl+Alt+U 解锁）", PATHS.lock, toggleLock),
                         iconBtn("隐藏歌词条（Ctrl+Alt+B 呼出）", PATHS.close, () =>
                           ctx.window.hide(),
                         ),

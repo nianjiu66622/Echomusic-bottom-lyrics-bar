@@ -4,6 +4,7 @@
 
 const CHANNEL_NAME = "bottom-lyrics-bar";
 const WINDOW_ID = "bar";
+const HANDLE_ID = "unlock-handle";
 
 const DEFAULTS = {
   enabled: true,
@@ -48,6 +49,7 @@ export async function activate(ctx) {
   const channel = new BroadcastChannel(CHANNEL_NAME);
   let settings = normalizeSettings(await ctx.storage.get("settings").catch(() => null));
   let visible = false;
+  let locked = false;
 
   const broadcast = (msg) => {
     try {
@@ -63,8 +65,46 @@ export async function activate(ctx) {
     broadcast({ type: "settings", settings });
   };
   const hideBar = async () => {
+    if (locked) await unlockBar();
     await ctx.windows.hide(WINDOW_ID);
     visible = false;
+  };
+  // 锁定：歌词条鼠标穿透，同时在右上角显示一个可点击的解锁小按钮
+  const lockBar = async () => {
+    locked = true;
+    try {
+      await ctx.windows.setIgnoreMouseEvents(WINDOW_ID, true);
+    } catch {
+      /* ignore */
+    }
+    try {
+      const b = await ctx.windows.getBounds(WINDOW_ID);
+      await ctx.windows.show(HANDLE_ID, { width: 40, height: 40, alwaysOnTop: true });
+      if (b && Number.isFinite(b.x) && Number.isFinite(b.width)) {
+        await ctx.windows.move(HANDLE_ID, {
+          x: Math.round(b.x + b.width - 52),
+          y: Math.round(b.y - 14),
+          width: 40,
+          height: 40,
+        });
+      }
+    } catch {
+      /* 小按钮显示失败时仍可用 Ctrl+Alt+U / 设置面板解锁 */
+    }
+  };
+  const unlockBar = async () => {
+    locked = false;
+    try {
+      await ctx.windows.setIgnoreMouseEvents(WINDOW_ID, false);
+    } catch {
+      /* ignore */
+    }
+    try {
+      await ctx.windows.hide(HANDLE_ID);
+    } catch {
+      /* ignore */
+    }
+    broadcast({ type: "unlock" });
   };
   const applyEnabled = async () => {
     if (settings.enabled) await showBar();
@@ -76,6 +116,8 @@ export async function activate(ctx) {
     const msg = event?.data;
     if (!msg) return;
     if (msg.type === "ready") broadcast({ type: "settings", settings });
+    else if (msg.type === "lock-request") lockBar();
+    else if (msg.type === "unlock-request") unlockBar();
   };
 
   await applyEnabled();
@@ -91,10 +133,7 @@ export async function activate(ctx) {
       ctx.toast?.warning?.("底部歌词条：Ctrl+Alt+B 已被占用，显示/隐藏快捷键未生效");
     }
     try {
-      await ctx.shortcuts.registerGlobal("CmdOrCtrl+Alt+U", async () => {
-        await ctx.windows.setIgnoreMouseEvents(WINDOW_ID, false);
-        broadcast({ type: "unlock" });
-      });
+      await ctx.shortcuts.registerGlobal("CmdOrCtrl+Alt+U", unlockBar);
     } catch {
       /* 与其它插件冲突时静默，设置面板里也能解锁 */
     }
@@ -304,8 +343,7 @@ export async function activate(ctx) {
                 size: "xs",
                 variant: "outline",
                 onClick: async () => {
-                  await ctx.windows.setIgnoreMouseEvents(WINDOW_ID, false);
-                  broadcast({ type: "unlock" });
+                  await unlockBar();
                 },
               },
               { default: () => "解锁鼠标穿透" },
