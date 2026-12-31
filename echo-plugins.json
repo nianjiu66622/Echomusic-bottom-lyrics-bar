@@ -1,0 +1,13 @@
+{
+  "name": "Lee 的 EchoMusic 插件源",
+  "homepage": "https://github.com/nianjiu66622/bottom-lyrics-bar",
+  "plugins": [
+    {
+      "id": "bottom-lyrics-bar",
+      "path": "",
+      "repo": "https://github.com/nianjiu66622/bottom-lyrics-bar",
+      "homepage": "https://github.com/nianjiu66622/bottom-lyrics-bar",
+      "tags": ["lyrics", "desktop-lyrics", "floating"]
+    }
+  ]
+}
