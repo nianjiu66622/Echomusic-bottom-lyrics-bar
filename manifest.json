@@ -45,7 +45,7 @@
         "alwaysOnTop": true,
         "skipTaskbar": true,
         "resizable": false,
-        "movable": false,
+        "movable": true,
         "rememberBounds": false,
         "allowOutsideWorkArea": true,
         "acceptFirstMouse": true
@@ -60,5 +60,5 @@
   "requires": {
     "echoMusicVersion": ">=2.3.0"
   },
-  "version": "1.1.0"
+  "version": "1.1.1"
 }

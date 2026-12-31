@@ -10,11 +10,17 @@ export function activateWindow(ctx) {
 
   const App = defineComponent({
     setup() {
-      const unlock = () => {
+      const unlock = async () => {
+        // 双通道通知主入口解锁：共享 storage（可靠）+ BroadcastChannel（即时）
+        try {
+          await ctx.storage.set("lockState", { locked: false, nonce: Date.now() });
+        } catch {
+          /* ignore */
+        }
         try {
           channel.postMessage({ type: "unlock-request" });
         } catch {
-          /* 主入口未就绪时忽略 */
+          /* ignore */
         }
       };
       return () =>

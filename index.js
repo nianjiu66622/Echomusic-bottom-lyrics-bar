@@ -70,30 +70,48 @@ export async function activate(ctx) {
     visible = false;
   };
   // 锁定：歌词条鼠标穿透，同时在右上角显示一个可点击的解锁小按钮
-  const lockBar = async () => {
+  const lockBar = async (boundsHint) => {
     locked = true;
     try {
       await ctx.windows.setIgnoreMouseEvents(WINDOW_ID, true);
     } catch {
       /* ignore */
     }
+    // 在歌词条右上角显示解锁小按钮；show 与 move 分开容错，
+    // 定位失败时按钮至少会出现在默认位置，不会完全消失。
+    let b = boundsHint;
+    if (!b || !Number.isFinite(b.x)) {
+      try {
+        b = await ctx.windows.getBounds(WINDOW_ID);
+      } catch {
+        b = null;
+      }
+    }
     try {
-      const b = await ctx.windows.getBounds(WINDOW_ID);
       await ctx.windows.show(HANDLE_ID, { width: 40, height: 40, alwaysOnTop: true });
-      if (b && Number.isFinite(b.x) && Number.isFinite(b.width)) {
+    } catch {
+      /* ignore */
+    }
+    if (b && Number.isFinite(b.x) && Number.isFinite(b.width)) {
+      try {
         await ctx.windows.move(HANDLE_ID, {
           x: Math.round(b.x + b.width - 52),
           y: Math.round(b.y - 14),
           width: 40,
           height: 40,
         });
+      } catch {
+        /* ignore */
       }
-    } catch {
-      /* 小按钮显示失败时仍可用 Ctrl+Alt+U / 设置面板解锁 */
     }
   };
   const unlockBar = async () => {
     locked = false;
+    try {
+      await ctx.storage.set("lockState", { locked: false, nonce: Date.now() });
+    } catch {
+      /* ignore */
+    }
     try {
       await ctx.windows.setIgnoreMouseEvents(WINDOW_ID, false);
     } catch {
@@ -116,11 +134,33 @@ export async function activate(ctx) {
     const msg = event?.data;
     if (!msg) return;
     if (msg.type === "ready") broadcast({ type: "settings", settings });
-    else if (msg.type === "lock-request") lockBar();
+    else if (msg.type === "lock-request") lockBar(msg.bounds);
     else if (msg.type === "unlock-request") unlockBar();
   };
 
   await applyEnabled();
+
+  // 跨窗口同步兜底：轮询共享 storage 的锁定状态。
+  // 歌词条锁定/解锁按钮点击都会写 lockState，BroadcastChannel 不通时靠它。
+  // 启动时清掉上次会话可能残留的锁定状态，避免一打开就被锁
+  try {
+    await ctx.storage.set("lockState", { locked: false, nonce: Date.now() });
+  } catch {
+    /* ignore */
+  }
+  let lastLockNonce = 0;
+  const lockPoll = setInterval(async () => {
+    try {
+      const ls = await ctx.storage.get("lockState");
+      if (!ls || ls.nonce === lastLockNonce) return;
+      lastLockNonce = ls.nonce;
+      if (ls.locked && !locked) await lockBar(ls.bounds);
+      else if (!ls.locked && locked) await unlockBar();
+    } catch {
+      /* ignore */
+    }
+  }, 400);
+  ctx.dispose(() => clearInterval(lockPoll));
 
   // 全局快捷键：显示/隐藏、解锁鼠标穿透
   if (ctx.shortcuts?.registerGlobal) {

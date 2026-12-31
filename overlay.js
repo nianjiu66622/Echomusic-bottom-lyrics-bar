@@ -89,6 +89,8 @@ export function activateWindow(ctx) {
 
       let disposeSnapshot = null;
       let rafId = 0;
+      let pollTimer = null;
+      let lastSettingsJson = "";
       let lastIndex = -2;
 
       const playback = computed(() => snapshot.value?.playback || null);
@@ -236,11 +238,41 @@ export function activateWindow(ctx) {
           ctx.dispose(ctx.window.drag.bind(barEl.value));
         }
         rafId = requestAnimationFrame(tick);
+
+        // 跨窗口同步兜底：BroadcastChannel 在独立浮窗间可能不通，
+        // 改用共享 storage 轮询锁定状态与设置（500ms）。
+        pollTimer = setInterval(async () => {
+          try {
+            const ls = await ctx.storage.get("lockState");
+            if (ls && ls.locked === false && locked.value) {
+              locked.value = false;
+              hovered.value = true; // 解锁后立即浮现控制按钮
+              try {
+                await ctx.window.setIgnoreMouseEvents(false);
+              } catch {
+                /* ignore */
+              }
+            }
+          } catch {
+            /* ignore */
+          }
+          try {
+            const raw = await ctx.storage.get("settings");
+            const json = JSON.stringify(raw || null);
+            if (raw && json !== lastSettingsJson) {
+              lastSettingsJson = json;
+              applySettings(raw);
+            }
+          } catch {
+            /* ignore */
+          }
+        }, 500);
       });
 
       onBeforeUnmount(() => {
         cancelAnimationFrame(rafId);
         disposeSnapshot?.();
+        if (pollTimer) clearInterval(pollTimer);
       });
 
       const command = (cmd) => {
@@ -258,9 +290,25 @@ export function activateWindow(ctx) {
         } catch {
           /* ignore */
         }
-        // 通知主入口在歌词条右上角显示解锁小按钮（点击即可解锁）
+        // 通知主入口在歌词条右上角显示解锁小按钮（点击即可解锁）。
+        // BroadcastChannel + 共享 storage 双通道，任一通即可。
+        let bounds = null;
         try {
-          channel.postMessage({ type: "lock-request" });
+          bounds = await ctx.window.getBounds();
+        } catch {
+          /* ignore */
+        }
+        try {
+          await ctx.storage.set("lockState", {
+            locked: true,
+            nonce: Date.now(),
+            bounds,
+          });
+        } catch {
+          /* ignore */
+        }
+        try {
+          channel.postMessage({ type: "lock-request", bounds });
         } catch {
           /* 主入口未就绪时仍可用 Ctrl+Alt+U 解锁 */
         }
